@@ -124,7 +124,7 @@ export default function Root() {
   // Responses from a superseded query are ignored.
   const loadFirstPage = async () => {
     const queryId = ++queryIdRef.current;
-    // Drop the old cursor so "Load more" can't request the previous query's page.
+    // Drop the old cursor so the previous query's next page can't be requested.
     setNextCursor(null);
     const page = await fetchData(searchFilters);
     if (queryId !== queryIdRef.current) return;

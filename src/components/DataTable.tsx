@@ -1,5 +1,4 @@
 import {
-  Button,
   Group,
   Input,
   Loader,
@@ -13,7 +12,7 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconInfoCircle } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PreviewCard from "./PreviewCard";
 
 // Data table of the files/root page
@@ -59,13 +58,34 @@ export default function DataTable({
 
   // The Hidden column and its toggles are only rendered for logged-in users (team leads).
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  // Optimistic per-file visibility, keyed by file id, so a switch reflects the
-  // result of its request without waiting for the parent to refetch.
   const [hiddenOverrides, setHiddenOverrides] = useState<
     Record<string, boolean>
   >({});
   // File ids whose visibility request is in flight, so only that switch is disabled.
   const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
+  const loadMoreRef = useRef<HTMLTableRowElement | null>(null);
+  const onLoadMoreRef = useRef(onLoadMore);
+
+  useEffect(() => {
+    onLoadMoreRef.current = onLoadMore;
+  }, [onLoadMore]);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !hasMore || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          onLoadMoreRef.current?.();
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore]);
 
   useEffect(() => {
     const loadAuthStatus = async () => {
@@ -239,16 +259,9 @@ export default function DataTable({
   );
 
   const loadMoreRow = hasMore ? (
-    <Table.Tr>
+    <Table.Tr ref={loadMoreRef}>
       <Table.Td colSpan={100} ta="center" py="md">
-        <Button
-          variant="light"
-          size="xs"
-          loading={loadingMore}
-          onClick={() => onLoadMore?.()}
-        >
-          Load more
-        </Button>
+        {loadingMore ? <Loader size="sm" /> : null}
       </Table.Td>
     </Table.Tr>
   ) : null;
