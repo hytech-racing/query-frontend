@@ -284,7 +284,7 @@ export default function DataTable({
   ));
 
   return (
-    <Stack miw="60%" style={{ flexGrow: 1 }}>
+    <Stack w="100%">
       <Table.ScrollContainer
         h="100%"
         minWidth="100%"
