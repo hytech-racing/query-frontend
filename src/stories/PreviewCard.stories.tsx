@@ -9,6 +9,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
 import PreviewCard from "../components/PreviewCard";
+import { EMPTY_SELECTION } from "@/selection";
 
 /**
  * Metadata configuration for the `PreviewCard` component.
@@ -19,6 +20,12 @@ import PreviewCard from "../components/PreviewCard";
  */
 const meta = {
   component: PreviewCard,
+  args: {
+    selection: EMPTY_SELECTION,
+    selectedRecords: [],
+    onClearSelection: () => {},
+    onDeleted: () => {},
+  },
 } satisfies Meta<typeof PreviewCard>;
 
 export default meta;
@@ -28,14 +35,11 @@ type Story = StoryObj<typeof meta>;
 /**
  * Story: `Default`.
  *
- * Displays the default state of the `PreviewCard` component with `selectedRow`
- * and `selectedData` props set to `undefined`.
+ * Displays the default state of the `PreviewCard` component with an empty
+ * selection, so the card renders nothing.
  *
  * @type {Story}
  */
 export const Default: Story = {
-  args: {
-    clearSelectedData: () => {},
-    selectedData: undefined,
-  },
+  args: {},
 };

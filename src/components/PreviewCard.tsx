@@ -26,6 +26,8 @@ import {
   IconPlayerPlay,
   IconExternalLink,
 } from "@tabler/icons-react";
+import { notifications } from "@mantine/notifications";
+import { selectionCount, type Selection } from "@/selection";
 
 import "@/css/PreviewCard.css";
 
@@ -37,8 +39,10 @@ import "@/css/PreviewCard.css";
 // 5. Schema Table component in Preview card
 
 interface PreviewCardProps {
-  selectedData: MCAPFileInformation | undefined;
-  clearSelectedData: () => void;
+  selection: Selection;
+  selectedRecords: MCAPFileInformation[];
+  onClearSelection: () => void;
+  onDeleted: (ids: readonly string[]) => void;
 }
 
 const origin = window.location.origin;
@@ -89,7 +93,14 @@ type MPSPackages = {
   [key: string]: MPSPackage;
 };
 
-function PreviewCard({ selectedData, clearSelectedData }: PreviewCardProps) {
+function PreviewCard({
+  selection,
+  selectedRecords,
+  onClearSelection,
+  onDeleted,
+}: PreviewCardProps) {
+  const selectedData = selectedRecords[0];
+
   function formatMPSResult(version: string, funcName: string): string {
     // check if result exists
     if (selectedData?.mps_record?.[version]?.[funcName]?.result) {
@@ -169,8 +180,9 @@ function PreviewCard({ selectedData, clearSelectedData }: PreviewCardProps) {
     }
   }, [scriptsModalOpened]);
 
-  if (!selectedData) {
-    return <></>;
+  const count = selectionCount(selection);
+  if (count === 0) {
+    return null;
   }
 
   const formatDate = (dateString: string) => {
@@ -200,6 +212,59 @@ function PreviewCard({ selectedData, clearSelectedData }: PreviewCardProps) {
     });
   };
 
+  if (selection.kind === "multi") {
+    const hasH5 = selectedRecords.some(
+      (record) => (record.mat_files?.length ?? 0) > 0,
+    );
+
+    return (
+      <div className="preview-container">
+        <CloseButton
+          style={{ position: "absolute", top: 0 }}
+          size="md"
+          onClick={onClearSelection}
+        />
+        <Stack gap="xs" p="md" pt="lg">
+          <Text fw={700} ml={3}>
+            {count} files selected
+          </Text>
+          <ScrollArea h={160} type="auto" ml={3}>
+            {selectedRecords.map((record) => (
+              <Text key={record.id} size="sm">
+                {record.mcap_files?.[0]?.file_name}
+              </Text>
+            ))}
+          </ScrollArea>
+          <div>
+            <DeleteData files={selectedRecords} onDeleted={onDeleted} />
+            <Button
+              variant="filled"
+              size="xs"
+              leftSection={<IconDownload size={20} />}
+              onClick={() => downloadRecords(selectedRecords, "MCAP")}
+            >
+              Download {count} MCAPs
+            </Button>
+            <Button
+              variant="filled"
+              size="xs"
+              leftSection={<IconDownload size={20} />}
+              disabled={!hasH5}
+              c={!hasH5 ? "red" : undefined}
+              onClick={() => downloadRecords(selectedRecords, "H5")}
+            >
+              Download {count} H5 files
+            </Button>
+          </div>
+        </Stack>
+      </div>
+    );
+  }
+
+  if (!selectedData) {
+    return null;
+  }
+
   const latImageUrl =
     selectedData?.content_files?.vn_lat_lon_plot?.[0]?.signed_url ??
     "https://camo.githubusercontent.com/25de56138803873d9ea83567c55b9a022ad86d0acb53bb7c733bb038583e2279/68747470733a2f2f6d69726f2e6d656469756d2e636f6d2f76322f726573697a653a6669743a3430302f312a7241676c6b664c4c316676384a6363697a4a33572d512e706e67";
@@ -212,7 +277,7 @@ function PreviewCard({ selectedData, clearSelectedData }: PreviewCardProps) {
       <CloseButton
         style={{ position: "absolute", top: 0 }}
         size="md"
-        onClick={clearSelectedData}
+        onClick={onClearSelection}
       />
       <Grid>
         <Grid.Col span={3} h={260} className="image-column">
@@ -261,7 +326,7 @@ function PreviewCard({ selectedData, clearSelectedData }: PreviewCardProps) {
             <PreviewDataDiv name={"Notes"} val={selectedData.notes ?? null} />
             <PreviewDataDiv name={"Location"} val={selectedData.location} />
             <div>
-              <DeleteData selectedData={selectedData} />
+              <DeleteData files={selectedRecords} onDeleted={onDeleted} />
               <CopyButton
                 value={`${origin}${import.meta.env.BASE_URL}?id=${selectedData.id}`}
               >
@@ -472,11 +537,53 @@ async function getSignedUrl(id: string, fileKind: "MCAP" | "H5") {
 
   const json = await res.json();
 
-  let signedUrl = json.data[0]?.mcap_files?.[0]?.signed_url;
   if (fileKind == "H5") {
-    signedUrl = json.data[0].mat_files[0].signed_url;
+    return json.data?.[0]?.mat_files?.[0]?.signed_url ?? null;
   }
-  return signedUrl;
+  return json.data?.[0]?.mcap_files?.[0]?.signed_url ?? null;
+}
+
+function triggerDownload(url: string) {
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "";
+  anchor.rel = "noopener";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+async function downloadRecords(
+  records: readonly MCAPFileInformation[],
+  fileKind: "MCAP" | "H5",
+) {
+  const results = await Promise.allSettled(
+    records.map(async (record) => {
+      const signedUrl = await getSignedUrl(record.id, fileKind);
+      if (signedUrl === null) return "skipped" as const;
+      triggerDownload(signedUrl);
+      return "downloaded" as const;
+    }),
+  );
+
+  let downloaded = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const result of results) {
+    if (result.status === "fulfilled") {
+      if (result.value === "skipped") skipped += 1;
+      else downloaded += 1;
+    } else {
+      failed += 1;
+      console.error("Download error:", result.reason);
+    }
+  }
+
+  notifications.show({
+    title: fileKind === "H5" ? "H5 Download" : "MCAP Download",
+    message: `${downloaded} downloaded, ${skipped} skipped, ${failed} failed.`,
+    color: failed > 0 ? "red" : "green",
+  });
 }
 
 function DownloadButton({
