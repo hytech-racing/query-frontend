@@ -243,7 +243,7 @@ function PreviewCard({
               leftSection={<IconDownload size={20} />}
               onClick={() => downloadRecords(selectedRecords, "MCAP")}
             >
-              Download {count} MCAPs
+              Download {count} MCAP files
             </Button>
             <Button
               variant="filled"
@@ -253,7 +253,7 @@ function PreviewCard({
               c={!hasH5 ? "red" : undefined}
               onClick={() => downloadRecords(selectedRecords, "H5")}
             >
-              Download {count} H5 files
+              Download {count} MAT/H5 files
             </Button>
           </div>
         </Stack>
@@ -557,25 +557,20 @@ async function downloadRecords(
   records: readonly MCAPFileInformation[],
   fileKind: "MCAP" | "H5",
 ) {
-  const results = await Promise.allSettled(
-    records.map(async (record) => {
-      const signedUrl = await getSignedUrl(record.id, fileKind);
-      if (signedUrl === null) return "skipped" as const;
-      triggerDownload(signedUrl);
-      return "downloaded" as const;
-    }),
+  const urls = await Promise.allSettled(
+    records.map((record) => getSignedUrl(record.id, fileKind)),
   );
 
   let downloaded = 0;
-  let skipped = 0;
+  const skipped = 0;
   let failed = 0;
-  for (const result of results) {
-    if (result.status === "fulfilled") {
-      if (result.value === "skipped") skipped += 1;
-      else downloaded += 1;
+  for (const urlRes of urls) {
+    if (urlRes.status === "fulfilled" && urlRes.value != null) {
+      triggerDownload(urlRes.value);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      downloaded += 1;
     } else {
       failed += 1;
-      console.error("Download error:", result.reason);
     }
   }
 
