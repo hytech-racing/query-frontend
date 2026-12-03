@@ -149,6 +149,13 @@ export default function Root() {
       );
       setNextCursor(page.nextCursor);
       addLocations(page.data);
+    } catch {
+      setNextCursor(null);
+      notifications.show({
+        title: `Failed to load data from server`,
+        message: `Please refresh the page to reconnect`,
+        color: "red",
+      });
     } finally {
       setLoadingMore(false);
     }
