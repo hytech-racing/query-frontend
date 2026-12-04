@@ -130,10 +130,6 @@ export default function Root() {
     // Fetch currently pending MCAP file uploads (most of the time, this is empty)
     updatePendingUploads();
 
-    // Refreshes data table entries when user refocuses the page
-    const reloadCallback = () => setSearch(!document.hidden);
-    document.addEventListener("visibilitychange", reloadCallback);
-
     // Creates a Server-Sent Events subscriber that listens to file upload changes
     const eventSource = new EventSource(
       `${import.meta.env.VITE_API_URL}/api/v2/mcaps/subscribe`,
@@ -163,7 +159,6 @@ export default function Root() {
 
     return () => {
       eventSource.close();
-      document.removeEventListener("visibilitychange", reloadCallback);
     };
   }, []);
 
