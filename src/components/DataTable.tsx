@@ -14,17 +14,22 @@ import { notifications } from "@mantine/notifications";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import PreviewCard from "./PreviewCard";
+import {
+  isSelected,
+  type ClickModifiers,
+  type FileId,
+  type Selection,
+} from "@/selection";
 
 // Data table of the files/root page
 interface DataTableProps {
   data?: MCAPFileInformation[];
-  selectedRow?: string;
   pendingUploads: string[];
-  selectedData: MCAPFileInformation | undefined;
-  setSelectedRow: React.Dispatch<React.SetStateAction<string>>;
-  setSelectedData: React.Dispatch<
-    React.SetStateAction<MCAPFileInformation | undefined>
-  >;
+  selection: Selection;
+  selectedRecords: MCAPFileInformation[];
+  onRowClick: (id: FileId, modifiers: ClickModifiers) => void;
+  onClearSelection: () => void;
+  onDeleted: (ids: readonly string[]) => void;
   /** Whether another page is available. */
   hasMore?: boolean;
   /** Whether the next page is currently being fetched. */
@@ -45,11 +50,12 @@ function formatDuration(seconds: number | undefined) {
 
 export default function DataTable({
   data,
-  selectedRow,
   pendingUploads,
-  selectedData,
-  setSelectedRow,
-  setSelectedData,
+  selection,
+  selectedRecords,
+  onRowClick,
+  onClearSelection,
+  onDeleted,
   hasMore = false,
   loadingMore = false,
   onLoadMore,
@@ -106,16 +112,6 @@ export default function DataTable({
 
     loadAuthStatus();
   }, []);
-
-  const setPreviewData = (file: MCAPFileInformation) => {
-    if (selectedRow === file.id) {
-      setSelectedRow("");
-      setSelectedData(undefined);
-    } else {
-      setSelectedRow(file.id);
-      setSelectedData(file);
-    }
-  };
 
   const changeVisibility = async (
     file: MCAPFileInformation,
@@ -188,8 +184,14 @@ export default function DataTable({
     data.map((file) => (
       <Table.Tr
         key={file.id}
-        onClick={() => setPreviewData(file)}
-        bg={selectedRow === file.id ? theme.primaryColor : ""}
+        onClick={(event) => {
+          if (event.shiftKey) event.preventDefault();
+          onRowClick(file.id, {
+            toggle: event.metaKey || event.ctrlKey,
+            range: event.shiftKey,
+          });
+        }}
+        bg={isSelected(selection, file.id) ? theme.primaryColor : ""}
       >
         <Table.Td style={{ paddingLeft: "25px", size: "xs" }}>
           {file.mcap_files?.map((mcap) => (
@@ -288,7 +290,12 @@ export default function DataTable({
       <Table.ScrollContainer
         h="100%"
         minWidth="100%"
-        style={{ overflowY: "auto", position: "relative" }}
+        style={{
+          overflowY: "auto",
+          position: "relative",
+          userSelect: "none",
+          WebkitUserSelect: "none",
+        }}
       >
         <Table
           stickyHeader
@@ -335,11 +342,10 @@ export default function DataTable({
         </Table>
       </Table.ScrollContainer>
       <PreviewCard
-        selectedData={selectedData}
-        clearSelectedData={() => {
-          setSelectedData(undefined);
-          setSelectedRow("");
-        }}
+        selection={selection}
+        selectedRecords={selectedRecords}
+        onClearSelection={onClearSelection}
+        onDeleted={onDeleted}
       />
     </Stack>
   );

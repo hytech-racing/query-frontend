@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import SearchBar from "@/components/SearchBar";
 import "@/css/Root.css";
 import DataTable from "@/components/DataTable";
 import { parseAsArrayOf, parseAsString, useQueryState } from "nuqs";
 import { notifications } from "@mantine/notifications";
+import {
+  EMPTY_SELECTION,
+  getSelectedRecords,
+  selectionReducer,
+  type ClickModifiers,
+  type FileId,
+} from "@/selection";
 
 // Number of rows requested per page. The API caps this at 200.
 const PAGE_SIZE = 50;
@@ -17,8 +24,10 @@ type McapPage = {
 export default function Root() {
   const [pendingUploads, setPendingUploads] = useState<string[]>([]);
   const [filteredData, setFilteredData] = useState<MCAPFileInformation[]>();
-  const [selectedRow, setSelectedRow] = useState<string>("");
-  const [selectedData, setSelectedData] = useState<MCAPFileInformation>();
+  const [selection, dispatchSelection] = useReducer(
+    selectionReducer,
+    EMPTY_SELECTION,
+  );
   const [distinctLocations, setDistinctLocations] = useState<string[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -56,6 +65,21 @@ export default function Root() {
     searchText: searchTerm,
     selectedSchemas,
     carModel: carModel,
+  };
+
+  const order = (filteredData ?? []).map((file) => file.id);
+  const records = getSelectedRecords(selection, filteredData ?? []);
+
+  const handleRowClick = (id: FileId, modifiers: ClickModifiers) => {
+    dispatchSelection({ type: "rowClick", id, modifiers, order });
+  };
+
+  const handleDeleted = (ids: readonly string[]) => {
+    const removed = new Set(ids);
+    setFilteredData((current) =>
+      current ? current.filter((file) => !removed.has(file.id)) : current,
+    );
+    dispatchSelection({ type: "clear" });
   };
 
   const [search, setSearch] = useState<boolean>(false);
@@ -123,6 +147,7 @@ export default function Root() {
   // Loads the first page of the current query, replacing any existing rows.
   // Responses from a superseded query are ignored.
   const loadFirstPage = async () => {
+    dispatchSelection({ type: "clear" });
     const queryId = ++queryIdRef.current;
     // Drop the old cursor so the previous query's next page can't be requested.
     setNextCursor(null);
@@ -263,10 +288,11 @@ export default function Root() {
           // this serves to show the loading indicator while searching is in-progress
           data={search ? undefined : filteredData}
           pendingUploads={pendingUploads}
-          selectedRow={selectedRow}
-          selectedData={selectedData}
-          setSelectedRow={setSelectedRow}
-          setSelectedData={setSelectedData}
+          selection={selection}
+          selectedRecords={records}
+          onRowClick={handleRowClick}
+          onClearSelection={() => dispatchSelection({ type: "clear" })}
+          onDeleted={handleDeleted}
           hasMore={!search && nextCursor != null}
           loadingMore={loadingMore}
           onLoadMore={loadMore}

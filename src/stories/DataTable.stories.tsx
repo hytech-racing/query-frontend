@@ -9,6 +9,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
 import DataTable from "@/components/DataTable";
+import { EMPTY_SELECTION } from "@/selection";
 
 /**
  * Metadata configuration for the `DataTable` component.
@@ -19,6 +20,13 @@ import DataTable from "@/components/DataTable";
  */
 const meta: Meta<typeof DataTable> = {
   component: DataTable,
+  args: {
+    selection: EMPTY_SELECTION,
+    selectedRecords: [],
+    onRowClick: () => {},
+    onClearSelection: () => {},
+    onDeleted: () => {},
+  },
 };
 
 export default meta;
@@ -59,6 +67,25 @@ const sampleData = [
 ];
 
 /**
+ * Three sample rows that share one record's metadata so a multi-row selection
+ * is visible in Storybook.
+ */
+const multiSampleData = ["file1", "file2", "file3"].map((name, index) => ({
+  ...sampleData[0],
+  id: `multi-${index + 1}`,
+  mcap_file_name: `${name}.mcap`,
+  mcap_files: [
+    {
+      id: `${index + 1}`,
+      signed_url: `signed-${index + 1}`,
+      file_name: `${name}.mcap`,
+    },
+  ],
+  date: `08-2${index + 2}-2024`,
+  event_type: ["acceleration", "endurance", "autocross"][index],
+}));
+
+/**
  * Story: `WithResults`.
  *
  * Displays the `DataTable` component populated with sample data.
@@ -68,6 +95,28 @@ const sampleData = [
 export const WithResults: Story = {
   args: {
     data: sampleData,
+  },
+};
+
+/**
+ * Story: `MultiSelected`.
+ *
+ * Displays the `DataTable` with three rows selected so the multi-select
+ * highlighting and preview card are visible.
+ */
+export const MultiSelected: Story = {
+  args: {
+    data: multiSampleData,
+    selection: {
+      kind: "multi",
+      ids: [
+        multiSampleData[0].id,
+        multiSampleData[1].id,
+        multiSampleData[2].id,
+      ],
+      anchor: multiSampleData[0].id,
+    },
+    selectedRecords: multiSampleData,
   },
 };
 
