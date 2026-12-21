@@ -7,7 +7,6 @@ import {
   Text,
   Button,
   Grid,
-  Menu,
   rem,
   ScrollArea,
   Notification,
@@ -15,12 +14,7 @@ import {
   Stack,
   CloseButton,
 } from "@mantine/core";
-import {
-  IconDownload,
-  IconChevronDown,
-  IconFile,
-  IconExternalLink,
-} from "@tabler/icons-react";
+import { IconDownload, IconExternalLink } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
 import { selectionCount, type Selection } from "@/selection";
 
@@ -124,7 +118,7 @@ function PreviewCard({
               leftSection={<IconDownload size={20} />}
               disabled={!hasH5}
               c={!hasH5 ? "red" : undefined}
-              onClick={() => downloadRecords(selectedRecords, "H5")}
+              onClick={() => downloadRecords(selectedRecords, "H5_OR_MAT")}
             >
               Download {count} MAT/H5 files
             </Button>
@@ -141,9 +135,6 @@ function PreviewCard({
   const latImageUrl =
     selectedData?.content_files?.vn_lat_lon_plot?.[0]?.signed_url ??
     "https://camo.githubusercontent.com/25de56138803873d9ea83567c55b9a022ad86d0acb53bb7c733bb038583e2279/68747470733a2f2f6d69726f2e6d656469756d2e636f6d2f76322f726573697a653a6669743a3430302f312a7241676c6b664c4c316676384a6363697a4a33572d512e706e67";
-  const velImageUrl =
-    selectedData?.content_files?.vn_time_vel_plot?.[0]?.signed_url ??
-    "https://camo.githubusercontent.com/25de56138803873d9ea83567c55b9a022ad86d0acb53bb7c733bb038583e2279/68747470733a2f2f6d69726f2e6d656469756d2e636f6d2f76322f726573697a653a6669743a3430302f312a7241676c6b664c4c316676384a6363697a4a33572d512e706e67";
 
   return (
     <div className="preview-container">
@@ -155,9 +146,6 @@ function PreviewCard({
       <Grid>
         <Grid.Col span={3} h={260} className="image-column">
           <img src={latImageUrl} alt="Preview" className="preview-image" />
-        </Grid.Col>
-        <Grid.Col span={3} h={260} className="image-column">
-          <img src={velImageUrl} alt="Preview" className="preview-image" />
         </Grid.Col>
         <Grid.Col span={6} h={260}>
           <ScrollArea scrollbars="y" h={260} pb={20}>
@@ -214,21 +202,46 @@ function PreviewCard({
                 )}
               </CopyButton>
               <EditInfo selectedData={selectedData} />
-              {selectedData.mcap_files.map((item) => (
-                <DownloadButton
-                  buttonText="MCAP"
-                  fileKind="MCAP"
-                  signedUrl={item.signed_url ?? null}
-                  id={selectedData.id}
-                />
-              ))}
+              <Button
+                {...downloadButtonProps(false)}
+                leftSection={
+                  <IconExternalLink
+                    style={{ width: rem(16), height: rem(16) }}
+                    stroke={1.5}
+                  />
+                }
+                onClick={async () => {
+                  const signedFileUrl = await getSignedUrl(
+                    selectedData.id,
+                    "MCAP",
+                  );
+                  if (!signedFileUrl) {
+                    console.error("No signed URL available for this MCAP file");
+                    return;
+                  }
+                  const url = new URL("https://app.foxglove.dev/view");
+                  url.searchParams.append("ds", "remote-file");
+                  // Foxglove expects a JSON-compliant url, so we use JSON.parse to ensure it is
+                  url.searchParams.append(
+                    "ds.url",
+                    JSON.parse(`"${signedFileUrl}"`),
+                  );
+                  window.open(url.toString(), "_blank");
+                }}
+              >
+                Open in Foxglove
+              </Button>
+              <DownloadButton
+                buttonText="MCAP"
+                fileKind="MCAP"
+                id={selectedData.id}
+              />
               {selectedData.mat_files?.map((item) => (
                 <DownloadButton
                   buttonText={(
                     item.file_name.split(".").pop() || ""
                   ).toUpperCase()}
-                  fileKind="H5"
-                  signedUrl={item.signed_url}
+                  fileKind="H5_OR_MAT"
                   id={selectedData.id}
                 />
               )) ?? (
@@ -236,8 +249,6 @@ function PreviewCard({
                   H5 File Unavailable
                 </Button>
               )}
-              {/*<MatFileUpload fileName={getFileNameWithoutExtension(selectedData.mcap_files[0].file_name)} uniqueID={selectedData.id} uploadUrl={""}/>*/}
-              {/* Will be available once route is ready */}
             </div>
           </ScrollArea>
         </Grid.Col>
@@ -282,8 +293,7 @@ export function PreviewDataDivHeader({ name, val }: PreviewDataDivProps) {
 
 interface DownloadButtonProps {
   buttonText: string;
-  fileKind: "MCAP" | "H5";
-  signedUrl: string | null;
+  fileKind: "MCAP" | "H5_OR_MAT";
   id: string;
 }
 
@@ -291,14 +301,13 @@ function downloadButtonProps(disabled: boolean) {
   return {
     variant: "filled",
     size: "xs",
-    rightSection: <IconChevronDown size={20} />,
     leftSection: <IconDownload size={20} />,
     disabled: disabled,
     c: disabled ? "red" : undefined,
   };
 }
 
-async function getSignedUrl(id: string, fileKind: "MCAP" | "H5") {
+async function getSignedUrl(id: string, fileKind: "MCAP" | "H5_OR_MAT") {
   const res = await fetch(`${import.meta.env.VITE_API_URL}/mcaps/${id}`, {
     credentials: "include",
   });
@@ -308,7 +317,7 @@ async function getSignedUrl(id: string, fileKind: "MCAP" | "H5") {
 
   const json = await res.json();
 
-  if (fileKind == "H5") {
+  if (fileKind == "H5_OR_MAT") {
     return json.data?.[0]?.mat_files?.[0]?.signed_url ?? null;
   }
   return json.data?.[0]?.mcap_files?.[0]?.signed_url ?? null;
@@ -326,7 +335,7 @@ function triggerDownload(url: string) {
 
 async function downloadRecords(
   records: readonly MCAPFileInformation[],
-  fileKind: "MCAP" | "H5",
+  fileKind: "MCAP" | "H5_OR_MAT",
 ) {
   const urls = await Promise.allSettled(
     records.map((record) => getSignedUrl(record.id, fileKind)),
@@ -346,7 +355,7 @@ async function downloadRecords(
   }
 
   notifications.show({
-    title: fileKind === "H5" ? "H5 Download" : "MCAP Download",
+    title: fileKind === "H5_OR_MAT" ? "H5 Download" : "MCAP Download",
     message: `${downloaded} downloaded, ${skipped} skipped, ${failed} failed.`,
     color: failed > 0 ? "red" : "green",
   });
@@ -359,73 +368,24 @@ function DownloadButton({
   id,
 }: DownloadButtonProps) {
   return (
-    <Menu
-      transitionProps={{ transition: "pop-top-right" }}
-      position="top-end"
-      width={150}
-      withinPortal
-    >
-      <Menu.Target>
-        <Button {...downloadButtonProps(false)}>{buttonText}</Button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item
-          style={{
-            fontSize: "10px",
-          }}
-          leftSection={
-            <IconFile
-              style={{ width: rem(16), height: rem(16) }}
-              stroke={1.5}
-            />
+    <Button
+      {...downloadButtonProps(false)}
+      color={fileKind === "MCAP" ? "indigo.9" : "orange.9"}
+      onClick={async () => {
+        // make a call to server to get new sign url
+        try {
+          const signedUrl = await getSignedUrl(id, fileKind);
+          if (signedUrl) {
+            window.open(signedUrl, "_blank"); // triggers download in new tab
+          } else {
+            console.error("No signed URL available for this MCAP file");
           }
-          onClick={async () => {
-            // make a call to server to get new sign url
-            try {
-              const signedUrl = await getSignedUrl(id, fileKind);
-              if (signedUrl) {
-                window.open(signedUrl, "_blank"); // triggers download in new tab
-              } else {
-                console.error("No signed URL available for this MCAP file");
-              }
-            } catch (err) {
-              console.error("Download error:", err);
-            }
-          }}
-        >
-          Download File
-        </Menu.Item>
-        {fileKind === "MCAP" && (
-          <Menu.Item
-            style={{
-              fontSize: "10px",
-            }}
-            leftSection={
-              <IconExternalLink
-                style={{ width: rem(16), height: rem(16) }}
-                stroke={1.5}
-              />
-            }
-            onClick={async () => {
-              const signedFileUrl = await getSignedUrl(id, fileKind);
-              if (!signedFileUrl) {
-                console.error("No signed URL available for this MCAP file");
-                return;
-              }
-              const url = new URL("https://app.foxglove.dev/view");
-              url.searchParams.append("ds", "remote-file");
-              // Foxglove expects a JSON-compliant url, so we use JSON.parse to ensure it is
-              url.searchParams.append(
-                "ds.url",
-                JSON.parse(`"${signedFileUrl}"`),
-              );
-              window.open(url.toString(), "_blank");
-            }}
-          >
-            Open in Foxglove
-          </Menu.Item>
-        )}
-      </Menu.Dropdown>
-    </Menu>
+        } catch (err) {
+          console.error("Download error:", err);
+        }
+      }}
+    >
+      {buttonText}
+    </Button>
   );
 }
