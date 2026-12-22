@@ -1,31 +1,33 @@
-import { useState } from "react";
 import EditInfo from "@/components/EditInfo";
 import DeleteData from "@/components/DeleteData";
-//import MatFileUpload from "./MatFileUpload";
-// used for uploading mat and h5 files
 import {
-  Text,
+  Badge,
+  Box,
   Button,
-  Grid,
-  rem,
-  ScrollArea,
-  Notification,
-  CopyButton,
-  Stack,
   CloseButton,
+  CopyButton,
+  DefaultMantineColor,
+  Group,
+  ScrollArea,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
 } from "@mantine/core";
-import { IconDownload, IconExternalLink } from "@tabler/icons-react";
+import {
+  IconCheck,
+  IconCopy,
+  IconDownload,
+  IconExternalLink,
+  IconPhotoOff,
+} from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
 import { selectionCount, type Selection } from "@/selection";
 
 import "@/css/PreviewCard.css";
+import { formatDate } from "@/utils";
 
-// Has multiple components in this file
-// 1. Preview Card component (rectangular section at the bottom of roots/files page)
-// 2. Data Div component -- goes in Preview card component
-// 3. Data Div Header component -- goes in Preview card component
-// 4. Download Button component (param : list of files | able to download multiple files)
-// 5. Schema Table component in Preview card
+type FileKind = "MCAP" | "H5_OR_MAT";
 
 interface PreviewCardProps {
   selection: Selection;
@@ -34,291 +36,25 @@ interface PreviewCardProps {
   onDeleted: (ids: readonly string[]) => void;
 }
 
-const origin = window.location.origin;
-
-function PreviewCard({
-  selection,
-  selectedRecords,
-  onClearSelection,
-  onDeleted,
-}: PreviewCardProps) {
-  const selectedData = selectedRecords[0];
-
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-
-  const count = selectionCount(selection);
-  if (count === 0) {
-    return null;
-  }
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  const getFileNameWithoutExtension = (fileNameWithExtension: string) => {
-    const lastDotIndex = fileNameWithExtension.lastIndexOf(".");
-    return lastDotIndex !== -1
-      ? fileNameWithExtension.slice(0, lastDotIndex)
-      : fileNameWithExtension;
-  };
-
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: true,
-    });
-  };
-
-  if (selection.kind === "multi") {
-    const hasH5 = selectedRecords.some(
-      (record) => (record.mat_files?.length ?? 0) > 0,
-    );
-
-    return (
-      <div className="preview-container">
-        <CloseButton
-          style={{ position: "absolute", top: 0 }}
-          size="md"
-          onClick={onClearSelection}
-        />
-        <Stack gap="xs" p="md" pt="lg">
-          <Text fw={700} ml={3}>
-            {count} files selected
-          </Text>
-          <ScrollArea h={160} type="auto" ml={3}>
-            {selectedRecords.map((record) => (
-              <Text key={record.id} size="sm">
-                {record.mcap_files?.[0]?.file_name}
-              </Text>
-            ))}
-          </ScrollArea>
-          <div>
-            <DeleteData files={selectedRecords} onDeleted={onDeleted} />
-            <Button
-              variant="filled"
-              size="xs"
-              leftSection={<IconDownload size={20} />}
-              onClick={() => downloadRecords(selectedRecords, "MCAP")}
-            >
-              Download {count} MCAP files
-            </Button>
-            <Button
-              variant="filled"
-              size="xs"
-              leftSection={<IconDownload size={20} />}
-              disabled={!hasH5}
-              c={!hasH5 ? "red" : undefined}
-              onClick={() => downloadRecords(selectedRecords, "H5_OR_MAT")}
-            >
-              Download {count} MAT/H5 files
-            </Button>
-          </div>
-        </Stack>
-      </div>
-    );
-  }
-
-  if (!selectedData) {
-    return null;
-  }
-
-  const latImageUrl =
-    selectedData?.content_files?.vn_lat_lon_plot?.[0]?.signed_url ??
-    "https://camo.githubusercontent.com/25de56138803873d9ea83567c55b9a022ad86d0acb53bb7c733bb038583e2279/68747470733a2f2f6d69726f2e6d656469756d2e636f6d2f76322f726573697a653a6669743a3430302f312a7241676c6b664c4c316676384a6363697a4a33572d512e706e67";
-
-  return (
-    <div className="preview-container">
-      <CloseButton
-        style={{ position: "absolute", top: 0 }}
-        size="md"
-        onClick={onClearSelection}
-      />
-      <Grid>
-        <Grid.Col span={3} h={260} className="image-column">
-          <img src={latImageUrl} alt="Preview" className="preview-image" />
-        </Grid.Col>
-        <Grid.Col span={6} h={260}>
-          <ScrollArea scrollbars="y" h={260} pb={20}>
-            <PreviewDataDivHeader
-              name={getFileNameWithoutExtension(
-                selectedData.mcap_files[0].file_name,
-              )}
-              val={""}
-            />
-            {success && (
-              <Notification
-                color="green"
-                onClose={() => setSuccess(null)}
-                style={{ marginTop: 10 }}
-              >
-                {success}
-              </Notification>
-            )}
-            {error && (
-              <Notification
-                color="red"
-                onClose={() => setError(null)}
-                style={{ marginTop: 10 }}
-              >
-                {error}
-              </Notification>
-            )}
-            <PreviewDataDiv
-              name={"Car Model"}
-              val={selectedData.car_model ?? "NA"}
-            />
-            <PreviewDataDiv name={"Time"} val={formatTime(selectedData.date)} />
-            <PreviewDataDiv name={"Date"} val={formatDate(selectedData.date)} />
-            <PreviewDataDiv name={"Location"} val={selectedData.location} />
-            <PreviewDataDiv
-              name={"Event Type"}
-              val={selectedData.event_type ?? null}
-            />
-            <PreviewDataDiv name={"Notes"} val={selectedData.notes ?? null} />
-            <PreviewDataDiv name={"Location"} val={selectedData.location} />
-            <div>
-              <DeleteData files={selectedRecords} onDeleted={onDeleted} />
-              <CopyButton
-                value={`${origin}${import.meta.env.BASE_URL}?id=${selectedData.id}`}
-              >
-                {({ copied, copy }) => (
-                  <Button
-                    color={copied ? "green" : "#B3A369"}
-                    onClick={copy}
-                    size="compact-md"
-                  >
-                    {copied ? "Copied" : "Copy URL"}
-                  </Button>
-                )}
-              </CopyButton>
-              <EditInfo selectedData={selectedData} />
-              <Button
-                {...downloadButtonProps(false)}
-                leftSection={
-                  <IconExternalLink
-                    style={{ width: rem(16), height: rem(16) }}
-                    stroke={1.5}
-                  />
-                }
-                onClick={async () => {
-                  const signedFileUrl = await getSignedUrl(
-                    selectedData.id,
-                    "MCAP",
-                  );
-                  if (!signedFileUrl) {
-                    console.error("No signed URL available for this MCAP file");
-                    return;
-                  }
-                  const url = new URL("https://app.foxglove.dev/view");
-                  url.searchParams.append("ds", "remote-file");
-                  // Foxglove expects a JSON-compliant url, so we use JSON.parse to ensure it is
-                  url.searchParams.append(
-                    "ds.url",
-                    JSON.parse(`"${signedFileUrl}"`),
-                  );
-                  window.open(url.toString(), "_blank");
-                }}
-              >
-                Open in Foxglove
-              </Button>
-              <DownloadButton
-                buttonText="MCAP"
-                fileKind="MCAP"
-                id={selectedData.id}
-              />
-              {selectedData.mat_files?.map((item) => (
-                <DownloadButton
-                  buttonText={(
-                    item.file_name.split(".").pop() || ""
-                  ).toUpperCase()}
-                  fileKind="H5_OR_MAT"
-                  id={selectedData.id}
-                />
-              )) ?? (
-                <Button {...downloadButtonProps(true)}>
-                  H5 File Unavailable
-                </Button>
-              )}
-            </div>
-          </ScrollArea>
-        </Grid.Col>
-      </Grid>
-    </div>
-  );
-}
-export default PreviewCard;
-
-interface PreviewDataDivProps {
-  name: string;
-  val: string | null;
+function getFileNameWithoutExtension(name: string) {
+  const i = name.lastIndexOf(".");
+  return i !== -1 ? name.slice(0, i) : name;
 }
 
-export function PreviewDataDiv({ name, val }: PreviewDataDivProps) {
-  return (
-    <div style={{ display: "flex", alignItems: "flex-start" }}>
-      <Text size="xs" fw={700}>
-        {name}:{" "}
-      </Text>
-      <span style={{ marginLeft: "5px" }} />
-      <Text size="xs" fw={400}>
-        {val}
-      </Text>
-    </div>
-  );
+function hasMatFiles(record: MCAPFileInformation) {
+  return (record.mat_files?.length ?? 0) > 0;
 }
 
-export function PreviewDataDivHeader({ name, val }: PreviewDataDivProps) {
-  return (
-    <div style={{ display: "flex", alignItems: "center" }}>
-      <Text size="m" fw={700}>
-        {name}:{" "}
-      </Text>
-      <span style={{ marginLeft: "5px" }} />
-      <Text size="m" fw={400}>
-        {val}
-      </Text>
-    </div>
-  );
-}
-
-interface DownloadButtonProps {
-  buttonText: string;
-  fileKind: "MCAP" | "H5_OR_MAT";
-  id: string;
-}
-
-function downloadButtonProps(disabled: boolean) {
-  return {
-    variant: "filled",
-    size: "xs",
-    leftSection: <IconDownload size={20} />,
-    disabled: disabled,
-    c: disabled ? "red" : undefined,
-  };
-}
-
-async function getSignedUrl(id: string, fileKind: "MCAP" | "H5_OR_MAT") {
+async function getSignedUrl(id: string, fileKind: FileKind, fileIndex = 0): Promise<string | null> {
   const res = await fetch(`${import.meta.env.VITE_API_URL}/mcaps/${id}`, {
     credentials: "include",
   });
   if (!res.ok) {
     throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
   }
-
   const json = await res.json();
-
-  if (fileKind == "H5_OR_MAT") {
-    return json.data?.[0]?.mat_files?.[0]?.signed_url ?? null;
+  if (fileKind === "H5_OR_MAT") {
+    return json.data?.[0]?.mat_files?.[fileIndex]?.signed_url ?? null;
   }
   return json.data?.[0]?.mcap_files?.[0]?.signed_url ?? null;
 }
@@ -335,18 +71,23 @@ function triggerDownload(url: string) {
 
 async function downloadRecords(
   records: readonly MCAPFileInformation[],
-  fileKind: "MCAP" | "H5_OR_MAT",
+  fileKind: FileKind,
 ) {
+  // Records with no MAT/H5 file are skipped rather than counted as failures.
+  const eligible =
+    fileKind === "H5_OR_MAT" ? records.filter(hasMatFiles) : [...records];
+  const skipped = records.length - eligible.length;
+
   const urls = await Promise.allSettled(
-    records.map((record) => getSignedUrl(record.id, fileKind)),
+    eligible.map((record) => getSignedUrl(record.id, fileKind)),
   );
 
   let downloaded = 0;
-  const skipped = 0;
   let failed = 0;
   for (const urlRes of urls) {
     if (urlRes.status === "fulfilled" && urlRes.value != null) {
       triggerDownload(urlRes.value);
+      // Browsers drop rapid-fire downloads, so space them out.
       await new Promise((resolve) => setTimeout(resolve, 500));
       downloaded += 1;
     } else {
@@ -354,34 +95,348 @@ async function downloadRecords(
     }
   }
 
+  const parts = [`${downloaded} downloaded`];
+  if (skipped > 0) parts.push(`${skipped} had no file`);
+  if (failed > 0) parts.push(`${failed} failed`);
+
   notifications.show({
-    title: fileKind === "H5_OR_MAT" ? "H5 Download" : "MCAP Download",
-    message: `${downloaded} downloaded, ${skipped} skipped, ${failed} failed.`,
+    title: fileKind === "H5_OR_MAT" ? "MAT/H5 download" : "MCAP download",
+    message: parts.join(", ") + ".",
     color: failed > 0 ? "red" : "green",
   });
 }
 
-function DownloadButton({
-  // add id parameter to pass into API call (use /id call on backend)
+async function openInFoxglove(id: string) {
+  try {
+    const signedFileUrl = await getSignedUrl(id, "MCAP");
+    if (!signedFileUrl) {
+      notifications.show({
+        title: "Can't open in Foxglove",
+        message: "This record has no MCAP file.",
+        color: "red",
+      });
+      return;
+    }
+    const url = new URL("https://app.foxglove.dev/view");
+    url.searchParams.append("ds", "remote-file");
+    // Foxglove expects a JSON-compliant url; fall back to the raw value if
+    // the string can't be parsed as a JSON string literal.
+    let dsUrl = signedFileUrl;
+    try {
+      dsUrl = JSON.parse(`"${signedFileUrl}"`);
+    } catch {
+      /* use raw value */
+    }
+    url.searchParams.append("ds.url", dsUrl);
+    window.open(url.toString(), "_blank", "noopener");
+  } catch (err) {
+    console.error("Foxglove error:", err);
+    notifications.show({
+      title: "Can't open in Foxglove",
+      message: "Couldn't get a download link. Try again.",
+      color: "red",
+    });
+  }
+}
+
+function PreviewCard({
+  selection,
+  selectedRecords,
+  onClearSelection,
+  onDeleted,
+}: PreviewCardProps) {
+  const count = selectionCount(selection);
+  if (count === 0) return null;
+
+  if (selection.kind === "multi") {
+    return (
+      <MultiPreview
+        records={selectedRecords}
+        count={count}
+        onClearSelection={onClearSelection}
+        onDeleted={onDeleted}
+      />
+    );
+  }
+
+  const selectedData = selectedRecords[0];
+  if (!selectedData) return null;
+
+  return (
+    <SinglePreview
+      data={selectedData}
+      onClearSelection={onClearSelection}
+      onDeleted={onDeleted}
+    />
+  );
+}
+export default PreviewCard;
+
+interface MultiPreviewProps {
+  records: MCAPFileInformation[];
+  count: number;
+  onClearSelection: () => void;
+  onDeleted: (ids: readonly string[]) => void;
+}
+
+function MultiPreview({
+  records,
+  count,
+  onClearSelection,
+  onDeleted,
+}: MultiPreviewProps) {
+  const matCount = records.filter(hasMatFiles).length;
+
+  return (
+    <div className="preview-container">
+      <Stack gap="sm">
+        <Group justify="space-between" wrap="nowrap">
+          <Title order={4}>{count} files selected</Title>
+          <CloseButton
+            size="md"
+            aria-label="Clear selection"
+            onClick={onClearSelection}
+          />
+        </Group>
+
+        <ScrollArea.Autosize mah={140} type="auto">
+          <Stack gap={2}>
+            {records.map((record) => (
+              <Group key={record.id} justify="space-between" wrap="nowrap">
+                <Text size="sm" truncate>
+                  {record.mcap_files?.[0]?.file_name}
+                </Text>
+                {!hasMatFiles(record) && (
+                  <Badge size="xs" variant="light" color="gray">
+                    No MAT/H5
+                  </Badge>
+                )}
+              </Group>
+            ))}
+          </Stack>
+        </ScrollArea.Autosize>
+
+        <Group gap="xs" className="preview-actions">
+          <Button
+            variant="filled"
+            color="indigo.9"
+            size="xs"
+            leftSection={<IconDownload size={16} />}
+            onClick={() => downloadRecords(records, "MCAP")}
+          >
+            Download {count} MCAP
+          </Button>
+          <Tooltip
+            label="None of the selected files have a MAT/H5 file"
+            disabled={matCount > 0}
+          >
+            <Button
+              variant="filled"
+              color="orange.9"
+              size="xs"
+              leftSection={<IconDownload size={16} />}
+              disabled={matCount === 0}
+              onClick={() => downloadRecords(records, "H5_OR_MAT")}
+            >
+              Download {matCount} MAT/H5
+            </Button>
+          </Tooltip>
+          <Box ml="auto">
+            <DeleteData files={records} onDeleted={onDeleted} />
+          </Box>
+        </Group>
+      </Stack>
+    </div>
+  );
+}
+
+interface SinglePreviewProps {
+  data: MCAPFileInformation;
+  onClearSelection: () => void;
+  onDeleted: (ids: readonly string[]) => void;
+}
+
+function SinglePreview({
+  data,
+  onClearSelection,
+  onDeleted,
+}: SinglePreviewProps) {
+  const plotUrl: string | undefined =
+    data.content_files?.vn_lat_lon_plot?.[0]?.signed_url;
+  const matFiles = data.mat_files ?? [];
+
+  return (
+    <div className="preview-container">
+      <div className="preview-layout">
+        <Stack gap={0}>
+          <Text size="sm" fw="bold">Route Plot:</Text>
+          <div className="preview-image-frame">
+            {plotUrl ? (
+              <img src={plotUrl} alt="Route plot" className="preview-image" />
+            ) : (
+              <Stack align="center" gap={4} c="dimmed">
+                <IconPhotoOff size={28} stroke={1.5} />
+                <Text size="xs">No route plot</Text>
+              </Stack>
+            )}
+          </div>
+        </Stack>
+        {/* Details + actions */}
+        <div className="preview-body">
+          <Group justify="space-between" wrap="nowrap" align="flex-start">
+            <Title order={4} className="preview-title" title={data.mcap_files[0].file_name}>
+              {getFileNameWithoutExtension(data.mcap_files[0].file_name)}
+            </Title>
+            <CloseButton
+              size="md"
+              aria-label="Close preview"
+              onClick={onClearSelection}
+              my={0}
+            />
+          </Group>
+
+          <ScrollArea scrollbars="y" className="preview-details" type="auto">
+            <div className="meta-grid">
+              <MetaItem label="Errors" labelColor="red" value={"TODO"} />
+              <MetaItem label="Date" value={formatDate(data.date)} />
+              <MetaItem label="Event Type" value={data.event_type} />
+              <MetaItem label="Location" value={data.location} />
+              <MetaItem label="Git Hash" value={"TODO"} />
+              <MetaItem label="CPU/GPU/RAM Usage" value={"TODO"} />
+              <MetaItem label="Notes" value={data.notes} wide />
+            </div>
+          </ScrollArea>
+
+          <Group gap="xs" className="preview-actions">
+            <DownloadButton buttonText="MCAP" fileKind="MCAP" id={data.id} />
+            {matFiles.length > 0 ? (
+              matFiles.map((item, index) => (
+                <DownloadButton
+                  key={item.file_name}
+                  buttonText={(
+                    item.file_name.split(".").pop() || "MAT/H5"
+                  ).toUpperCase()}
+                  fileKind="H5_OR_MAT"
+                  id={data.id}
+                  fileIndex={index}
+                />
+              ))
+            ) : (
+              <Tooltip label="This recording has no MAT/H5 file">
+                <Button
+                  size="xs"
+                  variant="light"
+                  color="gray"
+                  leftSection={<IconDownload size={16} />}
+                  data-disabled
+                  onClick={(e) => e.preventDefault()}
+                >
+                  No MAT/H5
+                </Button>
+              </Tooltip>
+            )}
+            <span className="preview-divider" aria-hidden />
+            <Button
+              size="xs"
+              color="#B3A369"
+              leftSection={<IconExternalLink size={16} stroke={1.5} />}
+              onClick={() => openInFoxglove(data.id)}
+            >
+              Open in Foxglove
+            </Button>
+            <EditInfo selectedData={data} />
+            <CopyButton
+              value={`${window.location.origin}${import.meta.env.BASE_URL}?id=${data.id}`}
+            >
+              {({ copied, copy }) => (
+                <Button
+                  size="xs"
+                  color={copied ? "green" : undefined}
+                  leftSection={
+                    copied ? <IconCheck size={16} /> : <IconCopy size={16} />
+                  }
+                  onClick={copy}
+                >
+                  {copied ? "Copied" : "Copy link"}
+                </Button>
+              )}
+            </CopyButton>
+            <Box ml="auto">
+              <DeleteData files={[data]} onDeleted={onDeleted} />
+            </Box>
+          </Group>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface MetaItemProps {
+  label: string;
+  value: string | null | undefined;
+  wide?: boolean;
+  labelColor?: DefaultMantineColor;
+}
+
+function MetaItem({ label, value, wide, labelColor = "dimmed" }: MetaItemProps) {
+  const empty = value == null || value === "";
+  return (
+    <div className={wide ? "meta-item meta-item-wide" : "meta-item"}>
+      <Text size="xs" c={labelColor}>
+        {label}
+      </Text>
+      {empty ? (
+        <Text size="sm" c="dimmed">
+          Nothing
+        </Text>
+      ) : (
+        <Text size="sm" fw={500} style={{ whiteSpace: "pre-wrap" }}>
+          {value}
+        </Text>
+      )}
+    </div>
+  );
+}
+
+interface DownloadButtonProps {
+  buttonText: string;
+  fileKind: FileKind;
+  id: string;
+  fileIndex?: number;
+}
+
+export function DownloadButton({
   buttonText,
   fileKind,
   id,
+  fileIndex = 0,
 }: DownloadButtonProps) {
   return (
     <Button
-      {...downloadButtonProps(false)}
+      size="xs"
+      variant="filled"
       color={fileKind === "MCAP" ? "indigo.9" : "orange.9"}
+      leftSection={<IconDownload size={16} />}
       onClick={async () => {
-        // make a call to server to get new sign url
+        // Signed URLs expire, so request a fresh one on every click.
         try {
-          const signedUrl = await getSignedUrl(id, fileKind);
+          const signedUrl = await getSignedUrl(id, fileKind, fileIndex);
           if (signedUrl) {
-            window.open(signedUrl, "_blank"); // triggers download in new tab
+            triggerDownload(signedUrl);
           } else {
-            console.error("No signed URL available for this MCAP file");
+            notifications.show({
+              title: "Nothing to download",
+              message: `No ${buttonText} file is available for this recording.`,
+              color: "red",
+            });
           }
         } catch (err) {
           console.error("Download error:", err);
+          notifications.show({
+            title: "Download failed",
+            message: "Couldn't get a download link. Try again.",
+            color: "red",
+          });
         }
       }}
     >

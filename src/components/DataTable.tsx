@@ -20,6 +20,7 @@ import {
   type FileId,
   type Selection,
 } from "@/selection";
+import { formatDate, formatTime } from "@/utils";
 
 // Data table of the files/root page
 interface DataTableProps {
@@ -200,7 +201,7 @@ export default function DataTable({
             </div>
           ))}
         </Table.Td>
-        <Table.Td>{file.date}</Table.Td>
+        <Table.Td>{formatDate(file.date) + "--" + formatTime(file.date)}</Table.Td>
         <Table.Td>{file.event_type}</Table.Td>
         <Table.Td>
           {file.mcap_files?.map((mcap) => (

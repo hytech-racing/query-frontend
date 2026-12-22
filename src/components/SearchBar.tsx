@@ -66,8 +66,7 @@ function SearchBarWithFilter({ setSearch, distinctLocations}: SearchBarWithFilte
     <div className="Search">
       {/* Display Filtered Data */}
       <div className="search-filter-container">
-        <h1>Search and Filter Data</h1>
-        {/* Search Bar */}
+        <h1>Search Files</h1>
         <input
           type="text"
           name="search_text"
@@ -136,40 +135,6 @@ function SearchBarWithFilter({ setSearch, distinctLocations}: SearchBarWithFilte
               className="date-picker"
             />
           </label>
-
-          <label>
-            Car Model:
-            <select
-              name="car_model"
-              value={selectedCarModel}
-              onChange={(e) => setSelectedCarModel(e.target.value)}
-              className="filter-select"
-            >
-              <option value="">All Car Models</option>
-              {carModel.map((carmodel, idx) => (
-                <option value={carmodel.toLowerCase()} key={idx}>
-                  {carmodel}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {/* Put this here to make the UI look consistent */}
-          <label></label>
-
-          <label>
-            Schemas:
-            <MultiSelect
-              data={schemas}
-              placeholder="DOES NOT WORK YET"
-              value={selectedSchemas}
-              onChange={setSelectedSchemas}
-              searchable
-              className="filter-select"
-              size="xs"
-            /> 
-          </label>
-          
         </div>
         <div
           style={{

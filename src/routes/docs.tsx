@@ -12,12 +12,8 @@ export default function Docs() {
   const { version, repo } = useParams<{ version?: string; repo?: string }>();
   const [versionsCAN, setVersionsCAN] = useState<string[]>([]);
   const [versionsProto, setVersionsProto] = useState<string[]>([]);
-  const [selectedCanVersion, setSelectedCanVersion] = useState<string | null>(
-    null,
-  );
-  const [selectedProtoVersion, setSelectedProtoVersion] = useState<
-    string | null
-  >(null);
+  const [selectedCanVersion, setSelectedCanVersion] = useState<string | null>(null);
+  const [selectedProtoVersion, setSelectedProtoVersion] = useState<string | null>(null);
   const [canHtmlContent, setCanHtmlContent] = useState<string>("");
   const [protoHtmlContent, setProtoHtmlContent] = useState<string>("");
 

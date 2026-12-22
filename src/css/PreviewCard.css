@@ -1,35 +1,108 @@
 .preview-container {
-    position: relative;
-    padding-top: 10px;
-    width: 100%;
-    height: auto;
-    justify-content: center;
-    background-color: #F8F9FA;
-    outline-color: #DEE2E6;
-    outline-width: 2px;
-    outline-style: solid;
-  }
-  
-.image-column {
-    display: flex;
-    justify-content: center; /* Centers horizontally */
-    align-items: center; /* Centers vertically */
-    height: 100%; /* Ensures the column takes the full height */
-    width: 100%; /* Ensures the column takes the full width */
+  position: relative;
+  padding: 15px;
+  background: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-default-border);
 }
 
+.preview-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 0px;
+  height: 220px;
+}
+
+.preview-image-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 197px;
+  height: 197px;
+  flex-shrink: 0;
+  background: var(--mantine-color-default-hover);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  overflow: hidden;
+}
+
+/* The plot is 220x220, so show it at native size (no upscaling blur) */
 .preview-image {
-    display: flex;
-    max-width: 70%; /* Ensures the image scales with the column width */
-    max-height: 70%; /* Ensures the image does not exceed the column height */
-    height: auto; /* Maintains aspect ratio */
-    margin: 20px;
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
-@media (max-width: 600px) {
-    .previewFileButtons {
-        display: flex;
-        flex-direction: column;
-        
-    }
+.preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.preview-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+/* Only the details scroll; actions stay visible */
+.preview-details {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px 0px;
+  padding-right: 8px;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta-item > .mantine-Badge-root {
+  align-self: flex-start;
+}
+
+.meta-item-wide {
+  grid-column: 1 / -1;
+}
+
+.preview-actions {
+  flex: 0 0 auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--mantine-color-default-border);
+  align-items: center;
+}
+
+.preview-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 4px;
+  background: var(--mantine-color-default-border);
+}
+
+/* Narrow screens: stack the plot above the details */
+@media (max-width: 720px) {
+  .preview-layout {
+    grid-template-columns: 1fr;
+    height: auto;
   }
+
+  .preview-image-frame {
+    margin: 0 auto;
+  }
+
+  .preview-details {
+    max-height: 160px;
+  }
+}

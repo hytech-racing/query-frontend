@@ -10,7 +10,9 @@ import { IconHelp } from "@tabler/icons-react";
 
 // Navigation Bar
 const mainLinksData = [
-  { name: "Files", url: "/" },
+  { name: "Drivebrain Logs", url: "/" },
+  { name: "Misc Files", url: "/miscFiles" },
+  { name: "Errors", url: "/errors" },
   { name: "Documentation", url: `/docs` },
 ];
 
