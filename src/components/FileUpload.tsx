@@ -131,7 +131,7 @@ function FileUpload() {
         <div className="files">
           <FileInput
             multiple
-            accept=".mcap"
+            accept=".mcap,.json"
             onChange={handleFileChange}
             placeholder="Select files to upload"
             label="Choose files"
