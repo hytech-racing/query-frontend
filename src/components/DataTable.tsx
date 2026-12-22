@@ -201,7 +201,9 @@ export default function DataTable({
             </div>
           ))}
         </Table.Td>
-        <Table.Td>{formatDate(file.date) + "--" + formatTime(file.date)}</Table.Td>
+        <Table.Td>
+          {formatDate(file.date) + ", " + formatTime(file.date)}
+        </Table.Td>
         <Table.Td>{file.event_type}</Table.Td>
         <Table.Td>
           {file.mcap_files?.map((mcap) => (
