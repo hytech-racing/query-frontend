@@ -70,6 +70,10 @@ type MCAPFileInformation = {
   signed_url?: string;
   /** MPS records */
   mps_record?: MpsRecord;
+  /** Point cloud present */
+  has_point_cloud?: boolean;
+  /* Git Hash */
+  git_hash?: string;
 };
 
 /**

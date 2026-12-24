@@ -20,7 +20,7 @@ import {
   type FileId,
   type Selection,
 } from "@/selection";
-import { formatDate, formatTime } from "@/utils";
+import { formatDate, formatDuration, formatTime } from "@/utils";
 
 // Data table of the files/root page
 interface DataTableProps {
@@ -38,15 +38,8 @@ interface DataTableProps {
   onLoadMore?: () => void;
 }
 
-function formatDuration(seconds: number | undefined) {
-  if (seconds == null) return "Unknown";
-
-  const useMinutes = seconds > 60;
-  const value = useMinutes ? seconds / 60 : seconds;
-  const unit = useMinutes ? "min" : "s";
-  return `${value.toLocaleString(undefined, {
-    maximumFractionDigits: 2,
-  })} ${unit}`;
+function nullIfEmpty(text: any) {
+  return text === "" ? undefined : text;
 }
 
 export default function DataTable({
@@ -204,11 +197,11 @@ export default function DataTable({
         <Table.Td>
           {formatDate(file.date) + ", " + formatTime(file.date)}
         </Table.Td>
-        <Table.Td>{file.event_type}</Table.Td>
+        <Table.Td>{nullIfEmpty(file.event_type) ?? <Text c="dimmed" size="xs">-</Text>}</Table.Td>
         <Table.Td>
           {file.mcap_files?.map((mcap) => (
             <div key={mcap.file_name}>
-              {formatDuration(mcap.duration_seconds)}
+              {formatDuration(mcap.duration_seconds) ?? <Text size="xs" c="dimmed">-</Text>}
             </div>
           ))}
         </Table.Td>
@@ -216,11 +209,11 @@ export default function DataTable({
           <Input.Wrapper>
             <Textarea
               variant="unstyled"
-              value={file.location}
+              value={nullIfEmpty(file.location)}
               style={{ whiteSpace: "normal", wordWrap: "break-word" }}
               readOnly
               autosize
-              placeholder="No Location Available"
+              placeholder="-"
               minRows={1}
               maxRows={2}
             />
@@ -231,11 +224,11 @@ export default function DataTable({
           <Input.Wrapper>
             <Textarea
               variant="unstyled"
-              value={file.notes}
+              value={nullIfEmpty(file.notes)}
               style={{ whiteSpace: "normal", wordWrap: "break-word" }}
               readOnly
               autosize
-              placeholder="No Note Available"
+              placeholder="-"
               minRows={1}
               maxRows={2}
             />

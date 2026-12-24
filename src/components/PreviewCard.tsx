@@ -6,7 +6,6 @@ import {
   Button,
   CloseButton,
   CopyButton,
-  DefaultMantineColor,
   Group,
   ScrollArea,
   Stack,
@@ -25,7 +24,8 @@ import { notifications } from "@mantine/notifications";
 import { selectionCount, type Selection } from "@/selection";
 
 import "@/css/PreviewCard.css";
-import { formatDate } from "@/utils";
+import { formatDate, formatDuration } from "@/utils";
+import { useEffect, useState } from "react";
 
 type FileKind = "MCAP" | "H5_OR_MAT";
 
@@ -261,9 +261,31 @@ function SinglePreview({
   onClearSelection,
   onDeleted,
 }: SinglePreviewProps) {
+  const [fileSize, setFileSize] = useState<string>("<loading>");
   const plotUrl: string | undefined =
     data.content_files?.vn_lat_lon_plot?.[0]?.signed_url;
   const matFiles = data.mat_files ?? [];
+
+  async function loadFileSize() {
+    const resp = await fetch(data.mcap_files[0].signed_url, {
+      headers: { Range: "bytes=0-0" },
+    });
+    const contentRange = resp.headers.get("content-range"); // "bytes 0-0/104857600"
+    if (contentRange == null) {
+      console.error("Could not load file size");
+      return
+    }
+    const totalBytes = Number(contentRange.split("/")[1]);
+    if (totalBytes > 1e9) {
+      setFileSize(Math.round(totalBytes / 1e8) / 10 + " GB");
+    } else {
+      setFileSize(Math.round(totalBytes / 1e5) / 10 + " MB");
+    }
+  }
+
+  useEffect(() => {
+    loadFileSize()
+  }, [data]);
 
   return (
     <div className="preview-container">
@@ -297,12 +319,11 @@ function SinglePreview({
 
           <ScrollArea scrollbars="y" className="preview-details" type="auto">
             <div className="meta-grid">
-              <MetaItem label="Errors" labelColor="red" value={"TODO"} />
               <MetaItem label="Date" value={formatDate(data.date)} />
-              <MetaItem label="Event Type" value={data.event_type} />
-              <MetaItem label="Location" value={data.location} />
-              <MetaItem label="Git Hash" value={"TODO"} />
-              <MetaItem label="CPU/GPU/RAM Usage" value={"TODO"} />
+              <MetaItem label="Duration" value={formatDuration(data.mcap_files[0].duration_seconds) ?? "<unknown>"} />
+              <MetaItem label="Has Auton Data" value={data.has_point_cloud?.toString() ?? "<unknown>"} />
+              <MetaItem label="File Size" value={fileSize} />
+              <MetaItem label="Drivebrain Git Hash" value={data.git_hash ?? "<unknown>"} />
               <MetaItem label="Notes" value={data.notes} wide />
             </div>
           </ScrollArea>
@@ -375,14 +396,13 @@ interface MetaItemProps {
   label: string;
   value: string | null | undefined;
   wide?: boolean;
-  labelColor?: DefaultMantineColor;
 }
 
-function MetaItem({ label, value, wide, labelColor = "dimmed" }: MetaItemProps) {
+function MetaItem({ label, value, wide }: MetaItemProps) {
   const empty = value == null || value === "";
   return (
     <div className={wide ? "meta-item meta-item-wide" : "meta-item"}>
-      <Text size="xs" c={labelColor}>
+      <Text size="xs" c="dimmed">
         {label}
       </Text>
       {empty ? (

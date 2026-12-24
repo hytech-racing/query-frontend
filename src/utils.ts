@@ -15,3 +15,14 @@ export function formatTime(dateString: string) {
     hour12: true,
   });
 }
+
+export function formatDuration(seconds: number | undefined) {
+  if (seconds == null) return null;
+
+  const useMinutes = seconds > 60;
+  const value = useMinutes ? seconds / 60 : seconds;
+  const unit = useMinutes ? "min" : "s";
+  return `${value.toLocaleString(undefined, {
+    maximumFractionDigits: 2,
+  })} ${unit}`;
+}
