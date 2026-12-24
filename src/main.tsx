@@ -11,6 +11,7 @@ import Root from "./routes/root";
 import Docs from "./routes/docs";
 import Layout from "./layout";
 import ErrorPage from "./error-page";
+import FoxgloveConfigs from "./routes/foxgloveConfigs";
 
 // First thing React looks at 
 // Go to Layout to change the layout
@@ -20,6 +21,7 @@ const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<Layout />} errorElement={<ErrorPage />}> 
       <Route path="/" element={<Root />} /> 
+      <Route path="/foxgloveConfigs" element={<FoxgloveConfigs />} />
       <Route path="/docs" element={<Docs />} />
       <Route path="/docs/:version/:repo" element={<Docs />} />
     </Route>,

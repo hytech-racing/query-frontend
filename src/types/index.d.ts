@@ -111,6 +111,18 @@ type FileType = {
 };
 
 /**
+ * Represents a Foxglove config file with its description.
+ */
+type FoxgloveConfig = {
+  /** Unique identifier for the config. */
+  _id: string;
+  /** Description of the config. */
+  description: string;
+  /** Config file metadata. */
+  file: FileType;
+};
+
+/**
  * Represents a content file with specific metadata.
  *
  * This type can describe files with additional properties, such as type and access URL.

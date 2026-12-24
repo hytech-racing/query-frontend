@@ -131,7 +131,7 @@ function FileUpload() {
         <div className="files">
           <FileInput
             multiple
-            accept=".mcap"
+            accept=".mcap,.json"
             onChange={handleFileChange}
             placeholder="Select files to upload"
             label="Choose files"
@@ -152,7 +152,7 @@ function FileUpload() {
         <Center>
           <Checkbox
             mt={10}
-            label="Hide Files from non-logged in users"
+            label="Hide MCAPs from non-logged in users"
             defaultChecked={uploadHiddenFiles}
             onChange={() => setUploadHiddenFiles((v) => !v)}
           />
